@@ -123,14 +123,22 @@ int main(int argc, char *argv[])
 
     // Get the audio options from the parser
     EfmProcess::ErrorTreatment errorTreatment = EfmProcess::ErrorTreatment::conceal;
+    qint32 numTreatments = 0;
     if (parser.isSet(concealAudioOption)) {
         errorTreatment = EfmProcess::ErrorTreatment::conceal;
+        numTreatments++;
     }
     if (parser.isSet(silenceAudioOption)) {
         errorTreatment = EfmProcess::ErrorTreatment::silence;
+        numTreatments++;
     }
     if (parser.isSet(passThroughAudioOption)) {
         errorTreatment = EfmProcess::ErrorTreatment::passThrough;
+        numTreatments++;
+    }
+    if (numTreatments > 1)  {
+        qCritical() << "You may only specify one error treatment option (-c, -s or -g)";
+        return 1;
     }
 
     // Get the decoding options from the parser
