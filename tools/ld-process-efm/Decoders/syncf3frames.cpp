@@ -36,19 +36,17 @@
 // This sync isn't required for data-only EFM (as the metadata and sectors
 // are contained in the same stream of data).
 
-SyncF3Frames::SyncF3Frames()
+SyncF3Frames::SyncF3Frames(bool debugState)
+    : debugOn(debugState)
 {
-    debugOn = false;
     reset();
 }
 
 // Public methods -----------------------------------------------------------------------------------------------------
 
 // Main processing method
-QVector<F3Frame> SyncF3Frames::process(QVector<F3Frame> f3FramesIn, bool debugState)
+QVector<F3Frame> SyncF3Frames::process(QVector<F3Frame> f3FramesIn)
 {
-    debugOn = debugState;
-
     // Clear the output buffer
     f3FramesOut.clear();
 

@@ -34,7 +34,7 @@
 class F2ToF1Frames
 {
 public:
-    F2ToF1Frames();
+    F2ToF1Frames(bool _noTimeStamp, bool debugState);
 
     // Statistics
     struct Statistics {
@@ -48,14 +48,14 @@ public:
         TrackTime frameCurrent;
     };
 
-    QVector<F1Frame> process(QVector<F2Frame> f2FramesIn, bool _debugState, bool _noTimeStamp);
+    QVector<F1Frame> process(QVector<F2Frame> f2FramesIn);
     Statistics getStatistics();
     void reportStatistics();
     void reset();
 
 private:
-    bool debugOn;
     bool noTimeStamp;
+    bool debugOn;
     Statistics statistics;
 
     // State-machine variables

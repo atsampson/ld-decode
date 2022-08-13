@@ -39,7 +39,7 @@
 class F3ToF2Frames
 {
 public:
-    F3ToF2Frames();
+    F3ToF2Frames(bool _noTimeStamp, bool debugState);
 
     // Statistics
     struct Statistics {
@@ -59,12 +59,13 @@ public:
         qint32 preempFrames;
     };
 
-    QVector<F2Frame> process(QVector<F3Frame> f3FramesIn, bool debugState, bool noTimeStamp);
+    QVector<F2Frame> process(QVector<F3Frame> f3FramesIn);
     Statistics getStatistics();
     void reportStatistics();
     void reset();
 
 private:
+    bool noTimeStamp;
     bool debugOn;
     Statistics statistics;
 

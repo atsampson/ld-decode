@@ -39,7 +39,13 @@
 class EfmProcess
 {
 public:
-    EfmProcess();
+    using ErrorTreatment = F1ToAudio::ErrorTreatment;
+
+    EfmProcess(bool debug_efmToF3Frames, bool debug_syncF3Frames,
+               bool debug_f3ToF2Frames, bool debug_f2ToF1Frames,
+               bool debug_f1ToAudio, bool debug_f1ToData,
+               ErrorTreatment errorTreatment,
+               bool padInitialDiscTime, bool _decodeAsData, bool noTimeStamp);
 
     struct Statistics {
         EfmToF3Frames::Statistics efmToF3Frames;
@@ -50,29 +56,15 @@ public:
         F1ToData::Statistics f1ToData;
     };
 
-    void setDebug(bool _debug_efmToF3Frames, bool _debug_syncF3Frames,
-                  bool _debug_f3ToF2Frames, bool _debug_f2ToF1Frames,
-                  bool _debug_f1ToAudio, bool _debug_f1ToData);
-    void setAudioErrorTreatment(bool concealAudio,
-                                            bool silenceAudio, bool passThroughAudio);
-    void setDecoderOptions(bool _padInitialDiscTime, bool _decodeAsData, bool _noTimeStamp);
     void reportStatistics();
     bool process(QString inputFilename, QString outputFilename);
     Statistics getStatistics();
     void reset();
 
 private:
-    // Debug
-    bool debug_efmToF3Frames;
-    bool debug_f3ToF2Frames;
-    bool debug_syncF3Frames;
-    bool debug_f2ToF1Frame;
-    bool debug_f1ToAudio;
-    bool debug_f1ToData;
-
-    // Audio options
-    F1ToAudio::ErrorTreatment errorTreatment;
-    F1ToAudio::ConcealType concealType;
+    // Decoder options
+    bool decodeAsAudio;
+    bool decodeAsData;
 
     // Class globals
     EfmToF3Frames efmToF3Frames;
@@ -81,10 +73,6 @@ private:
     F2ToF1Frames f2ToF1Frames;
     F1ToAudio f1ToAudio;
     F1ToData f1ToData;
-    bool padInitialDiscTime;
-    bool decodeAsAudio;
-    bool decodeAsData;
-    bool noTimeStamp;
 
     Statistics statistics;
 };

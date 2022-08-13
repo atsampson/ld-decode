@@ -33,7 +33,7 @@
 class EfmToF3Frames
 {
 public:
-    EfmToF3Frames();
+    EfmToF3Frames(bool debugState);
 
     // Statistics
     struct Statistics {
@@ -54,7 +54,7 @@ public:
         qint64 correctedEfmSymbols;
     };
 
-    QVector<F3Frame> process(QByteArray efmDataIn, bool debugState);
+    QVector<F3Frame> process(QByteArray efmDataIn);
     Statistics getStatistics();
     void reportStatistics();
     void reset();

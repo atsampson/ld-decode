@@ -34,8 +34,6 @@
 class F1ToAudio
 {
 public:
-    F1ToAudio();
-
     // Options for the treatment of audio errors
     enum ErrorTreatment {
         conceal,
@@ -49,6 +47,9 @@ public:
         prediction
     };
 
+    F1ToAudio(bool _padInitialDiscTime, ErrorTreatment _errorTreatment,
+              ConcealType _concealType, bool debugState);
+
     struct Statistics {
         qint32 audioSamples;
         qint32 corruptSamples;
@@ -61,16 +62,17 @@ public:
         TrackTime duration;
     };
 
-    QByteArray process(QVector<F1Frame> f1FramesIn, bool _padInitialDiscTime,
-                       ErrorTreatment _errorTreatment, ConcealType _concealType, bool debugState);
+    QByteArray process(QVector<F1Frame> f1FramesIn);
     Statistics getStatistics();
     void reportStatistics();
     void reset();
     void clearStatistics();
 
 private:
-    bool debugOn;
     bool padInitialDiscTime;
+    ErrorTreatment errorTreatment;
+    ConcealType concealType;
+    bool debugOn;
     Statistics statistics;
 
     // State-machine variables
@@ -85,8 +87,6 @@ private:
     QByteArray pcmOutputBuffer;
     QVector<F1Frame> f1FrameBuffer;
     bool waitingForData;
-    ErrorTreatment errorTreatment;
-    ConcealType concealType;
     bool gotFirstSample;
     bool initialDiscTimeSet;
 

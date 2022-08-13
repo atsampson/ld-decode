@@ -24,24 +24,19 @@
 
 #include "f1toaudio.h"
 
-F1ToAudio::F1ToAudio()
+F1ToAudio::F1ToAudio(bool _padInitialDiscTime, ErrorTreatment _errorTreatment,
+              ConcealType _concealType, bool debugState)
+    : padInitialDiscTime(_padInitialDiscTime), errorTreatment(_errorTreatment),
+      concealType(_concealType), debugOn(debugState)
 {
-    debugOn = false;
     reset();
 }
 
 // Public methods -----------------------------------------------------------------------------------------------------
 
 // Method to feed the audio processing state-machine with F1 frames
-QByteArray F1ToAudio::process(QVector<F1Frame> f1FramesIn, bool _padInitialDiscTime,
-                              ErrorTreatment _errorTreatment, ConcealType _concealType,
-                              bool debugState)
+QByteArray F1ToAudio::process(QVector<F1Frame> f1FramesIn)
 {
-    debugOn = debugState;
-    padInitialDiscTime = _padInitialDiscTime;
-    errorTreatment = _errorTreatment;
-    concealType = _concealType;
-
     // Clear the output buffer
     pcmOutputBuffer.clear();
 

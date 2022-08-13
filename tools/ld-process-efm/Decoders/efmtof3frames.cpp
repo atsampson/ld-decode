@@ -24,19 +24,17 @@
 
 #include "efmtof3frames.h"
 
-EfmToF3Frames::EfmToF3Frames()
+EfmToF3Frames::EfmToF3Frames(bool debugState)
+    : debugOn(debugState)
 {
-    debugOn = false;    
     reset();
 }
 
 // Public methods -----------------------------------------------------------------------------------------------------
 
 // Main processing method
-QVector<F3Frame> EfmToF3Frames::process(QByteArray efmDataIn, bool debugState)
+QVector<F3Frame> EfmToF3Frames::process(QByteArray efmDataIn)
 {
-    debugOn = debugState;
-
     // Clear the output buffer
     f3FramesOut.clear();
 

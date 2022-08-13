@@ -24,72 +24,20 @@
 
 #include "efmprocess.h"
 
-EfmProcess::EfmProcess()
+EfmProcess::EfmProcess(bool debug_efmToF3Frames, bool debug_syncF3Frames,
+                       bool debug_f3ToF2Frames, bool debug_f2ToF1Frames,
+                       bool debug_f1ToAudio, bool debug_f1ToData,
+                       ErrorTreatment errorTreatment,
+                       bool padInitialDiscTime, bool _decodeAsData, bool noTimeStamp)
+    : decodeAsAudio(!_decodeAsData), decodeAsData(_decodeAsData),
+      efmToF3Frames(debug_efmToF3Frames),
+      syncF3Frames(debug_syncF3Frames),
+      f3ToF2Frames(noTimeStamp, debug_f3ToF2Frames),
+      f2ToF1Frames(noTimeStamp, debug_f2ToF1Frames),
+      f1ToAudio(padInitialDiscTime, errorTreatment,
+                F1ToAudio::ConcealType::linear, debug_f1ToAudio),
+      f1ToData(debug_f1ToData)
 {
-    debug_efmToF3Frames = false;
-    debug_syncF3Frames = false;
-    debug_f3ToF2Frames = false;
-    debug_f2ToF1Frame = false;
-    debug_f1ToAudio = false;
-    debug_f1ToData = false;
-
-    padInitialDiscTime = false;
-
-    decodeAsAudio = true;
-    decodeAsData = false;
-    noTimeStamp = false;
-}
-
-// Set the detailed debug output flags
-void EfmProcess::setDebug(bool _debug_efmToF3Frames, bool _debug_syncF3Frames,
-                          bool _debug_f3ToF2Frames, bool _debug_f2ToF1Frames,
-                          bool _debug_f1ToAudio, bool _debug_f1ToData)
-{
-    qDebug() << "EfmProcess::setDebug(): Setting detailed debug flags";
-    debug_efmToF3Frames = _debug_efmToF3Frames;
-    debug_syncF3Frames = _debug_syncF3Frames;
-    debug_f3ToF2Frames = _debug_f3ToF2Frames;
-    debug_f2ToF1Frame = _debug_f2ToF1Frames;
-    debug_f1ToAudio = _debug_f1ToAudio;
-    debug_f1ToData = _debug_f1ToData;
-}
-
-// Set the audio error treatment type
-void EfmProcess::setAudioErrorTreatment(bool concealAudio, bool silenceAudio, bool passThroughAudio)
-{
-    qDebug() << "EfmProcess::setAudioErrorTreatment(): Conceal audio =" << concealAudio;
-    qDebug() << "EfmProcess::setAudioErrorTreatment(): Silence audio =" << silenceAudio;
-    qDebug() << "EfmProcess::setAudioErrorTreatment(): Pass through audio =" << passThroughAudio;
-
-    // Set the audio error treatment option
-    errorTreatment = F1ToAudio::ErrorTreatment::conceal; // Default
-    if (concealAudio) errorTreatment = F1ToAudio::ErrorTreatment::conceal;
-    if (silenceAudio) errorTreatment = F1ToAudio::ErrorTreatment::silence;
-    if (passThroughAudio) errorTreatment = F1ToAudio::ErrorTreatment::passThrough;
-
-    // Set the conceal type option (THIS SHOULD BE REMOVED)
-    concealType = F1ToAudio::ConcealType::linear;
-}
-
-// Set the decoder options
-void EfmProcess::setDecoderOptions(bool _padInitialDiscTime, bool _decodeAsData, bool _noTimeStamp)
-{
-    qDebug() << "EfmProcess::setDecoderOptions(): Pad initial disc time is" << _padInitialDiscTime;
-    qDebug() << "EfmProcess::setDecoderOptions(): No time-stamp is" << _noTimeStamp;
-    padInitialDiscTime = _padInitialDiscTime;
-
-    // Either output audio or data
-    if (_decodeAsData) {
-        decodeAsAudio = false;
-        decodeAsData = true;
-        qDebug() << "EfmProcess::setDecoderOptions(): Decoding F1 frames as data";
-    } else {
-        decodeAsAudio = true;
-        decodeAsData = false;
-        qDebug() << "EfmProcess::setDecoderOptions(): Decoding F1 frames as audio";
-    }
-
-    noTimeStamp = _noTimeStamp;
 }
 
 // Output the result of the decode to qInfo
@@ -158,16 +106,16 @@ bool EfmProcess::process(QString inputFilename, QString outputFilename)
         if (bytesRead != bufferSize) inputEfmBuffer.resize(static_cast<qint32>(bytesRead));
 
         // Perform EFM processing
-        QVector<F3Frame> initialF3Frames = efmToF3Frames.process(inputEfmBuffer, debug_efmToF3Frames);
-        QVector<F3Frame> syncedF3Frames = syncF3Frames.process(initialF3Frames, debug_syncF3Frames);
-        QVector<F2Frame> f2Frames = f3ToF2Frames.process(syncedF3Frames, debug_f3ToF2Frames, noTimeStamp);
-        QVector<F1Frame> f1Frames = f2ToF1Frames.process(f2Frames, debug_f2ToF1Frame, noTimeStamp);
+        QVector<F3Frame> initialF3Frames = efmToF3Frames.process(inputEfmBuffer);
+        QVector<F3Frame> syncedF3Frames = syncF3Frames.process(initialF3Frames);
+        QVector<F2Frame> f2Frames = f3ToF2Frames.process(syncedF3Frames);
+        QVector<F1Frame> f1Frames = f2ToF1Frames.process(f2Frames);
 
         // Process as either audio or data
         if (decodeAsAudio) {
-            outputFileHandle.write(f1ToAudio.process(f1Frames, padInitialDiscTime, errorTreatment, concealType, debug_f1ToAudio));
+            outputFileHandle.write(f1ToAudio.process(f1Frames));
         } else {
-            outputFileHandle.write(f1ToData.process(f1Frames, debug_f1ToData));
+            outputFileHandle.write(f1ToData.process(f1Frames));
         }
 
         // Report progress to user

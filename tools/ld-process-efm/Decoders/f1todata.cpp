@@ -24,9 +24,9 @@
 
 #include "f1todata.h"
 
-F1ToData::F1ToData()
+F1ToData::F1ToData(bool debugState)
+    : debugOn(debugState)
 {
-    debugOn = false;
     reset();
 
     // Set the sector sync pattern
@@ -48,10 +48,8 @@ F1ToData::F1ToData()
 // Public methods -----------------------------------------------------------------------------------------------------
 
 // Method to feed the sector processing state-machine with F1 frames
-QByteArray F1ToData::process(QVector<F1Frame> f1FramesIn, bool debugState)
+QByteArray F1ToData::process(QVector<F1Frame> f1FramesIn)
 {
-    debugOn = debugState;
-
     // Clear the output buffer
     dataOutputBuffer.clear();
 

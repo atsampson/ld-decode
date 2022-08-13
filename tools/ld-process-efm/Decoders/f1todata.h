@@ -34,7 +34,7 @@
 class F1ToData
 {
 public:
-    F1ToData();
+    F1ToData(bool debugState);
 
     struct Statistics {
         qint32 validSectors;
@@ -47,7 +47,7 @@ public:
         TrackTime currentAddress;
     };
 
-    QByteArray process(QVector<F1Frame> f1FramesIn, bool debugState);
+    QByteArray process(QVector<F1Frame> f1FramesIn);
 
     Statistics getStatistics();
     void reportStatistics();

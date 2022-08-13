@@ -33,7 +33,7 @@
 class SyncF3Frames
 {
 public:
-    SyncF3Frames();
+    SyncF3Frames(bool debugState);
 
     // Statistics
     struct Statistics {
@@ -42,7 +42,7 @@ public:
         qint32 totalSections;
     };
 
-    QVector<F3Frame> process(QVector<F3Frame> f3FramesIn, bool debugState);
+    QVector<F3Frame> process(QVector<F3Frame> f3FramesIn);
     Statistics getStatistics();
     void reportStatistics();
     void reset();

@@ -24,17 +24,16 @@
 
 #include "f3tof2frames.h"
 
-F3ToF2Frames::F3ToF2Frames()
+F3ToF2Frames::F3ToF2Frames(bool _noTimeStamp, bool debugState)
+    : noTimeStamp(_noTimeStamp), debugOn(debugState)
 {
-    debugOn = false;
     reset();
 }
 
 // Public methods -----------------------------------------------------------------------------------------------------
 
-QVector<F2Frame> F3ToF2Frames::process(QVector<F3Frame> f3FramesIn, bool debugState, bool noTimeStamp)
+QVector<F2Frame> F3ToF2Frames::process(QVector<F3Frame> f3FramesIn)
 {
-    debugOn = debugState;
     QVector<F2Frame> f2FramesOut;
 
     // Make sure there is something to process

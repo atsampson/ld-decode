@@ -24,20 +24,17 @@
 
 #include "f2tof1frames.h"
 
-F2ToF1Frames::F2ToF1Frames()
+F2ToF1Frames::F2ToF1Frames(bool _noTimeStamp, bool debugState)
+    : noTimeStamp(_noTimeStamp), debugOn(debugState)
 {
-    debugOn = false;
     reset();
 }
 
 // Public methods -----------------------------------------------------------------------------------------------------
 
 // Method to feed the audio processing state-machine with F2Frames
-QVector<F1Frame> F2ToF1Frames::process(QVector<F2Frame> f2FramesIn, bool _debugState, bool _noTimeStamp)
+QVector<F1Frame> F2ToF1Frames::process(QVector<F2Frame> f2FramesIn)
 {
-    debugOn = _debugState;
-    noTimeStamp = _noTimeStamp;
-
     // Clear the output buffer
     f1FramesOut.clear();
 
