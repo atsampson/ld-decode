@@ -45,6 +45,8 @@ from .utils import findpeaks, findpulses, calczc, inrange, roundfloat
 from .utils import LRUupdate, clb_findbursts, angular_mean, phase_distance
 from .utils import build_hilbert, unwrap_hilbert, emphasis_iir, filtfft
 from .utils import fft_do_slice, fft_determine_slices, StridedCollector
+from .utils import fir_filter_from_spec
+from .efm_filter import efmfilter_freq, efmfilter_resp
 
 try:
     # If Anaconda's numpy is installed, mkl will use all threads for fft etc
@@ -438,48 +440,28 @@ class RFDecode:
         self.computedelays()
 
     def computeefmfilter(self):
-        """Frequency-domain equalisation filter for the LaserDisc EFM signal.
-        This was inspired by the input signal equaliser in WSJT-X, described in
-        Steven J. Franke and Joseph H. Taylor, "The MSK144 Protocol for
-        Meteor-Scatter Communication", QEX July/August 2017.
-        <http://physics.princeton.edu/pulsar/k1jt/MSK144_Protocol_QEX.pdf>
+        """Frequency-domain equalisation filter for the LaserDisc EFM signal,
+        based on a model of the LD-V4300D EFM filter circuit."""
 
-        This improved EFM filter was devised by Adam Sampson (@atsampson)
-        """
+        def fir_filter_from_specs(freq_spec, amp_spec, phase_spec, fir_size, fs):
+            resp_spec = amp_spec * (np.cos(phase_spec) + 1.0j * np.sin(phase_spec))
+            return fir_filter_from_spec(freq_spec, resp_spec, fir_size, fs)
 
-        # Frequency bands
-        freqs = np.linspace(0.0e6, 1.9e6, num=11)
-        freq_per_bin = self.freq_hz / self.blocklen
-        # Amplitude and phase adjustments for each band.
-        # These values were adjusted empirically based on a selection of NTSC and PAL samples.
-        amp = np.array(
-            [0.0, 0.215, 0.41, 0.73, 0.98, 1.03, 0.99, 0.81, 0.59, 0.42, 0.0]
-        )
-        phase = np.array(
-            [0.0, -0.92, -1.03, -1.11, -1.2, -1.2, -1.2, -1.2, -1.05, -0.95, -0.8]
-        )
-        phase = [p * 1.25 for p in phase]
+        # This works - note *-1 because phase works backwards from the original...
+        #freqs = np.linspace(0.0e6, 1.9e6, num=11)
+        #amp = np.array([0.0, 0.215, 0.41, 0.73, 0.98, 1.03, 0.99, 0.81, 0.59, 0.42, 0.0])
+        #phase = np.array([0.0, -0.92, -1.03, -1.11, -1.2, -1.2, -1.2, -1.2, -1.05, -0.95, -0.8]) * -1.25
+        #b = fir_filter_from_specs(freqs, amp, phase, 64, self.freq_hz)
 
-        """Compute filter coefficients for the given FFTFilter."""
-        # Anything above the highest frequency is left as zero.
-        coeffs = np.zeros(self.blocklen, dtype=np.complex)
+        b = fir_filter_from_spec(efmfilter_freq, efmfilter_resp, 2048, self.freq_hz)
 
-        # Generate the frequency-domain coefficients by cubic interpolation between the equaliser values.
-        a_interp = spi.interp1d(freqs, amp, kind="cubic")
-        p_interp = spi.interp1d(freqs, phase, kind="cubic")
+        padded = np.zeros(self.blocklen, dtype=np.double)
+        padded[:len(b)] = b
+        padded = np.roll(padded, -(len(b) // 2))
+        self.Filters["Fefm"] = npfft.fft(padded)
 
-        nonzero_bins = int(freqs[-1] / freq_per_bin) + 1
-
-        bin_freqs = np.arange(nonzero_bins) * freq_per_bin
-        bin_amp = a_interp(bin_freqs)
-        bin_phase = p_interp(bin_freqs)
-
-        # Scale by the amplitude, rotate by the phase
-        coeffs[:nonzero_bins] = bin_amp * (
-            np.cos(bin_phase) + (complex(0, -1) * np.sin(bin_phase))
-        )
-
-        self.Filters["Fefm"] = coeffs * 8
+        #self.Filters["Fefm"] = filtfft((b, [1.0]), self.blocklen)
+        # XXX *8 ?
 
     def computevideofilters(self):
         self.Filters = {}

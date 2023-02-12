@@ -16,6 +16,7 @@ from numba import jit, njit
 # standard numeric/scientific libraries
 import numpy as np
 import scipy.signal as sps
+import scipy.interpolate as spi
 
 # This runs a cubic scaler on a line.
 # originally from https://www.paulinternet.nl/?page=bicubic
@@ -630,6 +631,50 @@ def emphasis_iir(t1, t2, fs):
     # Zero at t1, pole at t2
     tf_b, tf_a = sps.zpk2tf([-w1], [-w2], w2 / w1)
     return sps.bilinear(tf_b, tf_a, fs)
+
+
+def fir_filter_from_spec(freq_spec, resp_spec, fir_size, fs, window='hamming'):
+    """Generate coefficients for a FIR filter from a given specification: a
+    sorted list of frequencies, and a list of complex responses at those
+    frequencies, with intermediate points interpolated.
+
+    This works by using a large inverse FFT to generate an impulse response,
+    which does not necessarily have a smooth response between the points in
+    the frequency domain, then windowing the IR to the specified size, which
+    smooths it out.
+
+    See: Steven W. Smith, "The Scientist and Engineer's Guide to DSP", 2nd
+    edition, chapter 17, p299. <https://dspguide.com/>"""
+
+    # Determine size of the FFT, making sure it's much bigger than the output
+    real_size = 1024
+    while real_size < (64 * fir_size):
+        real_size *= 2
+    complex_size = (real_size // 2) + 1
+
+    # Frequency of each bin, up to the last frequency given in the spec
+    freq_per_bin = (fs / 2) / complex_size
+    nonzero_bins = min(int(freq_spec[-1] / freq_per_bin) + 1, complex_size)
+    bin_freqs = np.arange(nonzero_bins) * freq_per_bin
+
+    # Convert complex response spec to amplitude and unwrapped phase,
+    # then interpolate to give amplitude/phase for each bin
+    amp_interp = spi.interp1d(freq_spec, np.abs(resp_spec), kind='cubic')
+    phase_interp = spi.interp1d(freq_spec, np.unwrap(np.angle(resp_spec)),
+                                kind='cubic')
+    bin_amps = amp_interp(bin_freqs)
+    bin_phases = phase_interp(bin_freqs)
+
+    # Convert back into complex input data for the IFFT
+    complex_data = np.zeros(complex_size, dtype=np.cdouble)
+    complex_data[:nonzero_bins] = bin_amps * (np.cos(bin_phases) + 1.0j * np.sin(bin_phases))
+
+    # Run the IFFT, giving a real result
+    impulse = np.fft.irfft(complex_data)
+
+    # Rotate and window the result to get the FIR filter
+    impulse = np.roll(impulse, fir_size // 2)
+    return impulse[:fir_size] * sps.get_window(window, fir_size)
 
 
 # This converts a regular B, A filter to an FFT of our selected block length
