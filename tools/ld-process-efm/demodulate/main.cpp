@@ -2,12 +2,12 @@
 
     main.cpp
 
-    ld-ldstoefm - LDS sample to EFM data processing
+    ld-efm-demodulate - LDS sample to EFM data processing
     Copyright (C) 2019 Simon Inns
 
     This file is part of ld-decode-tools.
 
-    ld-ldstoefm is free software: you can redistribute it and/or
+    ld-efm-demodulate is free software: you can redistribute it and/or
     modify it under the terms of the GNU General Public License as
     published by the Free Software Foundation, either version 3 of the
     License, or (at your option) any later version.
@@ -76,14 +76,14 @@ int main(int argc, char *argv[])
     QCoreApplication a(argc, argv);
 
     // Set application name and version
-    QCoreApplication::setApplicationName("ld-ldstoefm");
+    QCoreApplication::setApplicationName("ld-efm-demodulate");
     QCoreApplication::setApplicationVersion("1.0");
     QCoreApplication::setOrganizationDomain("domesday86.com");
 
     // Set up the command line parser
     QCommandLineParser parser;
     parser.setApplicationDescription(
-                "ld-ldstoefm - LDS sample to EFM data processing\n"
+                "ld-efm-demodulate - LDS sample to EFM data processing\n"
                 "\n"
                 "(c)2019 Simon Inns\n"
                 "GPLv3 Open-Source - github: https://github.com/happycube/ld-decode");

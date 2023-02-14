@@ -44,6 +44,7 @@ CMakeLists.txt.user*
 /ld-process-ac3/decode/ld-ac3-decode
 /ld-process-ac3/demodulate/ld-ac3-demodulate
 /ld-process-efm/ld-process-efm
+/ld-process-efm/demodulate/ld-efm-demodulate
 /ld-process-vbi/ld-process-vbi
 /ld-process-vits/ld-process-vits
 /library/filter/testfilter/testfilter
