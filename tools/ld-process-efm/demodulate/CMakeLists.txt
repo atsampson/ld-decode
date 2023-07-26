@@ -6,6 +6,6 @@ add_executable(ld-efm-demodulate
 
 target_include_directories(ld-efm-demodulate PRIVATE .)
 
-target_link_libraries(ld-efm-demodulate PRIVATE Qt::Core)
+target_link_libraries(ld-efm-demodulate PRIVATE Qt::Core lddecode-library)
 
 install(TARGETS ld-efm-demodulate)
