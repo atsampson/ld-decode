@@ -77,9 +77,9 @@ QByteArray Pll::process(QByteArray buffer)
         // Have we seen a zero-crossing?
         if ((vPrev < 0 && vCurr >= 0) || (vPrev >= 0 && vCurr < 0)) {
             // Interpolate to get the ZC sub-sample position fraction
-            qreal prev = static_cast<qreal>(vPrev);
-            qreal curr = static_cast<qreal>(vCurr);
-            qreal fraction = (-prev) / (curr - prev);
+            double prev = static_cast<double>(vPrev);
+            double curr = static_cast<double>(vCurr);
+            double fraction = (-prev) / (curr - prev);
 
             // Feed the sub-sample accurate result to the PLL
             pushEdge(delta + fraction);
@@ -100,10 +100,10 @@ QByteArray Pll::process(QByteArray buffer)
 }
 
 // Called when a ZC happens on a sample number
-void Pll::pushEdge(qreal sampleDelta)
+void Pll::pushEdge(double sampleDelta)
 {
     while (sampleDelta >= refClockTime) {
-        qreal next = refClockTime + currentPeriod + phaseAdjust;
+        double next = refClockTime + currentPeriod + phaseAdjust;
         refClockTime = next;
 
         // Note: the tCounter < 3 check causes an 'edge push' if T is 1 or 2 (which
@@ -113,7 +113,7 @@ void Pll::pushEdge(qreal sampleDelta)
             phaseAdjust = 0;
             tCounter++;
         } else {
-            qreal edgeDelta = sampleDelta - (next - currentPeriod / 2.0);
+            double edgeDelta = sampleDelta - (next - currentPeriod / 2.0);
             phaseAdjust = edgeDelta * 0.005;
 
             // Adjust frequency based on error
@@ -133,7 +133,7 @@ void Pll::pushEdge(qreal sampleDelta)
 
             // Update the reference clock?
             if (frequencyHysteresis < -1.0 || frequencyHysteresis > 1.0) {
-                qreal aper = periodAdjustBase * edgeDelta / currentPeriod;
+                double aper = periodAdjustBase * edgeDelta / currentPeriod;
 
                 // If there's been a substantial gap since the last edge (e.g.
                 // a dropout), edgeDelta can be very large here, so we need to

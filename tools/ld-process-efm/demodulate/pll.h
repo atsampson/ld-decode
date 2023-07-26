@@ -38,20 +38,20 @@ public:
 private:
     // ZC detector state
     qint16 zcPreviousInput;
-    qreal delta;
+    double delta;
 
     // PLL state
     QByteArray pllResult;
-    qreal basePeriod;
-    qreal minimumPeriod;
-    qreal maximumPeriod;
-    qreal periodAdjustBase;
+    double basePeriod;
+    double minimumPeriod;
+    double maximumPeriod;
+    double periodAdjustBase;
 
-    qreal currentPeriod, phaseAdjust, refClockTime;
+    double currentPeriod, phaseAdjust, refClockTime;
     qint32 frequencyHysteresis;
     qint8 tCounter;
 
-    void pushEdge(qreal sampleDelta);
+    void pushEdge(double sampleDelta);
 };
 
 #endif // PLL_H
