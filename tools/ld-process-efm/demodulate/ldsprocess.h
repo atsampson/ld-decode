@@ -42,9 +42,6 @@ private:
     QFile *outputFileHandle;
     Pll pll;
 
-    bool openInputFile();
-    void closeInputFile(void);
-
     bool openOutputFile(QString outputFileName);
     void closeOutputFile(void);
 };
