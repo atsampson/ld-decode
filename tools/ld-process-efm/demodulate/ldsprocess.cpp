@@ -26,9 +26,9 @@
 
 #include <cstdio>
 
-LdsProcess::LdsProcess()
+LdsProcess::LdsProcess(double sampleRate)
+    : pll(sampleRate)
 {
-
 }
 
 // Note: This function reads qint16 sample data from the input LDS file and

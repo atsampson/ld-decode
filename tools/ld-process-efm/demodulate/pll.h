@@ -31,11 +31,13 @@
 class Pll
 {
 public:
-    Pll();
+    Pll(double sampleRate);
 
     QByteArray process(QByteArray buffer);
 
 private:
+    double sampleRate;
+
     // ZC detector state
     qint16 zcPreviousInput;
     double delta;

@@ -29,7 +29,8 @@
 
 #include "pll.h"
 
-Pll::Pll()
+Pll::Pll(double sampleRate)
+    : sampleRate(sampleRate)
 {
     // Default ZC detector state.
     // In order to hold state over buffer read boundaries, we keep
@@ -38,7 +39,7 @@ Pll::Pll()
     delta = 0;
 
     // Default PLL state
-    basePeriod = 40000000.0 / 4321800.0; // T1 clock period 40MSPS / bit-rate
+    basePeriod = sampleRate / 4321800.0; // T1 clock period = fs / bit-rate
 
     minimumPeriod  = basePeriod * 0.90; // -10% minimum
     maximumPeriod  = basePeriod * 1.10; // +10% maximum

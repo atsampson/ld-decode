@@ -34,7 +34,7 @@
 class LdsProcess
 {
 public:
-    LdsProcess();
+    LdsProcess(double sampleRate);
     bool process(QString outputFilename);
 
 private:

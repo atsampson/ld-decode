@@ -56,8 +56,18 @@ int main(int argc, char *argv[])
     parser.addHelpOption();
     parser.addVersionOption();
 
+    // -- Options --
+
     // Add the standard debug options --debug and --quiet
     addStandardDebugOptions(parser);
+
+    // Option to specify sample rate
+    QCommandLineOption sampleRateOption(QStringList() << "f" << "sample-rate",
+                                        QCoreApplication::translate("main", "Input sample rate in Hz (default 40 MHz)"),
+                                        QCoreApplication::translate("main", "freq"));
+    parser.addOption(sampleRateOption);
+
+    // -- Positional arguments --
 
     // Positional argument to specify output data file
     parser.addPositionalArgument("output", QCoreApplication::translate("main", "Specify output EFM data file"));
@@ -67,6 +77,16 @@ int main(int argc, char *argv[])
 
     // Standard logging options
     processStandardDebugOptions(parser);
+
+    // Get the options from the parser
+    double sampleRate = 40e6;
+    if (parser.isSet(sampleRateOption)) {
+        sampleRate = parser.value(sampleRateOption).toDouble();
+        if (sampleRate <= 0.0) {
+            qCritical("Sample rate must be positive");
+            return -1;
+        }
+    }
 
     // Get the arguments from the parser
     QString outputFilename;
@@ -80,7 +100,7 @@ int main(int argc, char *argv[])
     }
 
     // Perform the processing
-    LdsProcess ldsProcess;
+    LdsProcess ldsProcess(sampleRate);
     ldsProcess.process(outputFilename);
 
     // Quit with success
