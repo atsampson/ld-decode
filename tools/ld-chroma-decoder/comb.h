@@ -48,6 +48,7 @@ public:
     struct Configuration {
         double chromaGain = 1.0;
         double chromaPhase = 0.0;
+        // XXX dimensions = 4 means 3D x2, 5 = 3D x3 etc.
         qint32 dimensions = 2;
         bool adaptive = true;
         bool showMap = false;
@@ -89,7 +90,7 @@ private:
 
         void split1D();
         void split2D();
-        void split3D(const FrameBuffer &previousFrame, const FrameBuffer &nextFrame);
+        void split3D(const FrameBuffer &previousFrame, const FrameBuffer &nextFrame, qint32 clpIndex);
 
         void setComponentFrame(ComponentFrame &_componentFrame) {
             componentFrame = &_componentFrame;
@@ -123,10 +124,13 @@ private:
         qint32 firstFieldPhaseID;
         qint32 secondFieldPhaseID;
 
-        // 1D, 2D and 3D-filtered chroma samples
+        // 1D, 2D and 3D-filtered (then iteratively 3D-filtered) chroma samples
         struct Sample {
             double pixel[MAX_HEIGHT][MAX_WIDTH];
-        } clpbuffer[3];
+        } clpbuffer[6];
+
+        // The clpbuffer number to use as a source for 3D candidates
+        qint32 candidateIndex;
 
         // Result of evaluating a 3D candidate
         struct Candidate {

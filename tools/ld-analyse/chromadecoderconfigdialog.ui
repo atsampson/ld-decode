@@ -339,6 +339,36 @@
         </widget>
        </item>
        <item>
+        <widget class="QRadioButton" name="ntscFilter3Dx2RadioButton">
+         <property name="text">
+          <string>3D x2</string>
+         </property>
+         <attribute name="buttonGroup">
+          <string notr="true">ntscFilterButtonGroup</string>
+         </attribute>
+        </widget>
+       </item>
+       <item>
+        <widget class="QRadioButton" name="ntscFilter3Dx3RadioButton">
+         <property name="text">
+          <string>3D x3</string>
+         </property>
+         <attribute name="buttonGroup">
+          <string notr="true">ntscFilterButtonGroup</string>
+         </attribute>
+        </widget>
+       </item>
+       <item>
+        <widget class="QRadioButton" name="ntscFilter3Dx4RadioButton">
+         <property name="text">
+          <string>3D x4</string>
+         </property>
+         <attribute name="buttonGroup">
+          <string notr="true">ntscFilterButtonGroup</string>
+         </attribute>
+        </widget>
+       </item>
+       <item>
         <spacer name="verticalSpacer_9">
          <property name="orientation">
           <enum>Qt::Vertical</enum>

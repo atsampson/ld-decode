@@ -86,18 +86,18 @@ Comb::Comb()
 }
 
 qint32 Comb::Configuration::getLookBehind() const {
-    if (dimensions == 3) {
-        // In 3D mode, we need to see the previous frame
-        return 1;
+    if (dimensions >= 3) {
+        // XXX In 3D mode, we need to see the previous frame
+        return dimensions - 2;
     }
 
     return 0;
 }
 
 qint32 Comb::Configuration::getLookAhead() const {
-    if (dimensions == 3) {
+    if (dimensions >= 3) {
         // ... and also the next frame
-        return 1;
+        return dimensions - 2;
     }
 
     return 0;
@@ -138,76 +138,74 @@ void Comb::decodeFrames(const QVector<SourceField> &inputFields, qint32 startInd
 {
     assert(configurationSet);
     assert((componentFrames.size() * 2) == (endIndex - startIndex));
+    // For each 3D decoding pass, we need 1 extra frame (2 fields) at each end
+    assert(inputFields.size() == (endIndex - startIndex)
+                                 + (configuration.dimensions >= 3 ? (2 * 2 * (configuration.dimensions - 2)) : 0));
 
-    // Buffers for the next, current and previous frame.
-    // Because we only need three of these, we allocate them upfront then
-    // rotate the pointers below.
-    auto nextFrameBuffer = std::make_unique<FrameBuffer>(videoParameters, configuration);
-    auto currentFrameBuffer = std::make_unique<FrameBuffer>(videoParameters, configuration);
-    auto previousFrameBuffer = std::make_unique<FrameBuffer>(videoParameters, configuration);
+    // Do 1D and 2D decoding of all input fields - including any
+    // lookbehind/ahead fields that we asked for above
+    const qint32 numInputFrames = inputFields.size() / 2;
+    std::vector<FrameBuffer> frameBuffers;
+    for (qint32 inputFrameIndex = 0; inputFrameIndex < numInputFrames; inputFrameIndex++) {
+        // Construct the FrameBuffer and load the fields
+        frameBuffers.emplace_back(videoParameters, configuration);
+        frameBuffers[inputFrameIndex].loadFields(inputFields[inputFrameIndex * 2], inputFields[(inputFrameIndex * 2) + 1]);
 
-    // Decode each pair of fields into a frame.
-    // To support 3D operation, where we need to see three input frames at a time,
-    // each iteration of the loop loads and 1D/2D-filters frame N + 1, then
-    // 3D-filters and outputs frame N.
-    const qint32 preStartIndex = (configuration.dimensions == 3) ? startIndex - 4 : startIndex - 2;
-    for (qint32 fieldIndex = preStartIndex; fieldIndex < endIndex; fieldIndex += 2) {
-        const qint32 frameIndex = (fieldIndex - startIndex) / 2;
+        // Extract chroma using 1D filter
+        frameBuffers[inputFrameIndex].split1D();
 
-        // Rotate the buffers
-        {
-            auto recycle = std::move(previousFrameBuffer);
-            previousFrameBuffer = std::move(currentFrameBuffer);
-            currentFrameBuffer = std::move(nextFrameBuffer);
-            nextFrameBuffer = std::move(recycle);
-        }
+        // Extract chroma using 2D filter
+        frameBuffers[inputFrameIndex].split2D();
+    }
 
-        // If there's another input field, bring it into nextFrameBuffer
-        if (fieldIndex + 3 < inputFields.size()) {
-            // Load fields into the buffer
-            nextFrameBuffer->loadFields(inputFields[fieldIndex + 2], inputFields[fieldIndex + 3]);
+    // Do 3D decoding as needed
+    for (qint32 dimension = 3; dimension <= configuration.dimensions; dimension++) {
+        const qint32 dimensionsLeft = configuration.dimensions - dimension;
+        const qint32 curStartIndex = startIndex - (2 * dimensionsLeft);
+        const qint32 curEndIndex = endIndex + (2 * dimensionsLeft);
 
-            // Extract chroma using 1D filter
-            nextFrameBuffer->split1D();
+        for (qint32 fieldIndex = curStartIndex; fieldIndex < curEndIndex; fieldIndex += 2) {
+            const qint32 inputFrameIndex = fieldIndex / 2;
 
-            // Extract chroma using 2D filter
-            nextFrameBuffer->split2D();
-        }
-
-        if (fieldIndex < startIndex) {
-            // This is a look-behind frame; no further decoding needed.
-            continue;
-        }
-
-        if (configuration.dimensions == 3) {
             // Extract chroma using 3D filter
-            currentFrameBuffer->split3D(*previousFrameBuffer, *nextFrameBuffer);
+            frameBuffers[inputFrameIndex].split3D(frameBuffers[inputFrameIndex - 1],
+                                                  frameBuffers[inputFrameIndex + 1],
+                                                  dimension - 1);
         }
+    }
+
+    // Process final chroma result to give the output
+    for (qint32 fieldIndex = startIndex; fieldIndex < endIndex; fieldIndex += 2) {
+        const qint32 inputFrameIndex = fieldIndex / 2;
+        const qint32 outputFrameIndex = (fieldIndex - startIndex) / 2;
+
+        FrameBuffer& currentFrameBuffer = frameBuffers[inputFrameIndex];
 
         // Initialise and clear the component frame
-        componentFrames[frameIndex].init(videoParameters);
-        currentFrameBuffer->setComponentFrame(componentFrames[frameIndex]);
+        componentFrames[outputFrameIndex].init(videoParameters);
+        currentFrameBuffer.setComponentFrame(componentFrames[outputFrameIndex]);
 
         // Demodulate chroma giving I/Q
         if (configuration.phaseCompensation) {
-            currentFrameBuffer->splitIQlocked();
+            currentFrameBuffer.splitIQlocked();
         } else {
-            currentFrameBuffer->splitIQ();
+            currentFrameBuffer.splitIQ();
             // Extract Y from baseband and I/Q
-            currentFrameBuffer->adjustY();
+            currentFrameBuffer.adjustY();
         }
-        currentFrameBuffer->filterIQ();
+        currentFrameBuffer.filterIQ();
 
         // Apply noise reduction
-        currentFrameBuffer->doCNR();
-        currentFrameBuffer->doYNR();
+        currentFrameBuffer.doCNR();
+        currentFrameBuffer.doYNR();
 
         // Transform I/Q to U/V
-        currentFrameBuffer->transformIQ(configuration.chromaGain, configuration.chromaPhase);
+        currentFrameBuffer.transformIQ(configuration.chromaGain, configuration.chromaPhase);
 
         // Overlay the map if required
-        if (configuration.dimensions == 3 && configuration.showMap) {
-            currentFrameBuffer->overlayMap(*previousFrameBuffer, *nextFrameBuffer);
+        if (configuration.dimensions >= 3 && configuration.showMap) {
+            currentFrameBuffer.overlayMap(frameBuffers[inputFrameIndex - 1],
+                                          frameBuffers[inputFrameIndex + 1]);
         }
     }
 }
@@ -392,14 +390,18 @@ void Comb::FrameBuffer::split2D()
     }
 }
 
-// Extract chroma into clpbuffer[2] using an adaptive 3D filter.
+// Extract chroma into clpbuffer[clpIndex] using an adaptive 3D filter.
 //
 // For each sample, this builds a list of candidates from other positions that
 // should have a 180 degree phase relationship to the current sample, and look
 // like they have similar luma/chroma content. It then picks the most similar
 // candidate.
-void Comb::FrameBuffer::split3D(const FrameBuffer &previousFrame, const FrameBuffer &nextFrame)
+void Comb::FrameBuffer::split3D(const FrameBuffer &previousFrame, const FrameBuffer &nextFrame, qint32 clpIndex)
 {
+    // Use the previous clpbuffer as a source for candidates - e.g. the first
+    // 3D result is based on the 2D result
+    candidateIndex = clpIndex - 1;
+
     for (qint32 lineNumber = videoParameters.firstActiveFrameLine; lineNumber < videoParameters.lastActiveFrameLine; lineNumber++) {
         for (qint32 h = videoParameters.activeVideoStart; h < videoParameters.activeVideoEnd; h++) {
             // Select the best candidate
@@ -410,11 +412,11 @@ void Comb::FrameBuffer::split3D(const FrameBuffer &previousFrame, const FrameBuf
             if (bestIndex < CAND_PREV_FIELD) {
                 // A 1D or 2D candidate was best.
                 // Use split2D's output, to save duplicating the line-blending heuristics here.
-                clpbuffer[2].pixel[lineNumber][h] = clpbuffer[1].pixel[lineNumber][h];
+                clpbuffer[clpIndex].pixel[lineNumber][h] = clpbuffer[1].pixel[lineNumber][h];
             } else {
                 // Compute a 3D result.
                 // This sample is Y + C; the candidate is (ideally) Y - C. So compute C as ((Y + C) - (Y - C)) / 2.
-                clpbuffer[2].pixel[lineNumber][h] = (clpbuffer[0].pixel[lineNumber][h] - bestSample) / 2;
+                clpbuffer[clpIndex].pixel[lineNumber][h] = (clpbuffer[0].pixel[lineNumber][h] - bestSample) / 2;
             }
         }
     }
@@ -497,10 +499,10 @@ Comb::FrameBuffer::Candidate Comb::FrameBuffer::getCandidate(qint32 refLineNumbe
     // Penalty based on mean luma difference in IRE over surrounding three samples
     double yPenalty = 0.0;
     for (qint32 offset = -1; offset < 2; offset++) {
-        const double refC = clpbuffer[1].pixel[refLineNumber][refH + offset];
+        const double refC = clpbuffer[candidateIndex].pixel[refLineNumber][refH + offset];
         const double refY = refLine[refH + offset] - refC;
 
-        const double candidateC = frameBuffer.clpbuffer[1].pixel[lineNumber][h + offset];
+        const double candidateC = frameBuffer.clpbuffer[candidateIndex].pixel[lineNumber][h + offset];
         const double candidateY = candidateLine[h + offset] - candidateC;
 
         yPenalty += fabs(refY - candidateY);
@@ -511,8 +513,8 @@ Comb::FrameBuffer::Candidate Comb::FrameBuffer::getCandidate(qint32 refLineNumbe
     double iqPenalty = 0.0;
     for (qint32 offset = -1; offset < 2; offset++) {
         // The reference and candidate are 180 degrees out of phase here, so negate one
-        const double refC = clpbuffer[1].pixel[refLineNumber][refH + offset];
-        const double candidateC = -frameBuffer.clpbuffer[1].pixel[lineNumber][h + offset];
+        const double refC = clpbuffer[candidateIndex].pixel[refLineNumber][refH + offset];
+        const double candidateC = -frameBuffer.clpbuffer[candidateIndex].pixel[lineNumber][h + offset];
 
         // I and Q samples alternate, so weight the two channels equally
         static constexpr double weights[] = {0.5, 1.0, 0.5};
@@ -823,6 +825,8 @@ void Comb::FrameBuffer::transformIQ(double chromaGain, double chromaPhase)
 void Comb::FrameBuffer::overlayMap(const FrameBuffer &previousFrame, const FrameBuffer &nextFrame)
 {
     qDebug() << "Comb::FrameBuffer::overlayMap(): Overlaying map onto output";
+
+    // XXX set candidateIndex - or save the previous decisions into arrays
 
     // Create a canvas for colour conversion
     FrameCanvas canvas(*componentFrame, videoParameters);

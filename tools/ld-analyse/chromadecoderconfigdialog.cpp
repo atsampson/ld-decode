@@ -251,41 +251,42 @@ void ChromaDecoderConfigDialog::updateDialog()
     ui->ntscFilter1DRadioButton->setEnabled(isSourceNtsc);
     ui->ntscFilter2DRadioButton->setEnabled(isSourceNtsc);
     ui->ntscFilter3DRadioButton->setEnabled(isSourceNtsc);
-	
-	if(isSourceNtsc)
-	{
-		switch (ntscConfiguration.dimensions) {
-		case 0:
-			ui->ntscMonoRadioButton->setChecked(true);
-			ui->phaseCompCheckBox->setEnabled(false);
-			ui->chromaGainHorizontalSlider->setEnabled(false);
-			ui->chromaPhaseHorizontalSlider->setEnabled(false);
-			break;
-		case 1:
-			ui->ntscFilter1DRadioButton->setChecked(true);
-			ui->phaseCompCheckBox->setEnabled(true);
-			ui->chromaGainHorizontalSlider->setEnabled(true);
-			ui->chromaPhaseHorizontalSlider->setEnabled(true);
-			break;
-		case 2:
-			ui->ntscFilter2DRadioButton->setChecked(true);
-			ui->phaseCompCheckBox->setEnabled(true);
-			ui->chromaGainHorizontalSlider->setEnabled(true);
-			ui->chromaPhaseHorizontalSlider->setEnabled(true);
-			break;
-		case 3:
-			ui->ntscFilter3DRadioButton->setChecked(true);
-			ui->phaseCompCheckBox->setEnabled(true);
-			ui->chromaGainHorizontalSlider->setEnabled(true);
-			ui->chromaPhaseHorizontalSlider->setEnabled(true);
-			break;
-		}
+
+    if (isSourceNtsc) {
+        switch (ntscConfiguration.dimensions) {
+        case 0:
+            ui->ntscMonoRadioButton->setChecked(true);
+            break;
+        case 1:
+            ui->ntscFilter1DRadioButton->setChecked(true);
+            break;
+        case 2:
+            ui->ntscFilter2DRadioButton->setChecked(true);
+            break;
+        case 3:
+            ui->ntscFilter3DRadioButton->setChecked(true);
+            break;
+        case 4:
+            ui->ntscFilter3Dx2RadioButton->setChecked(true);
+            break;
+        case 5:
+            ui->ntscFilter3Dx3RadioButton->setChecked(true);
+            break;
+        case 6:
+            ui->ntscFilter3Dx4RadioButton->setChecked(true);
+            break;
+        }
+
+        bool chromaControlsEnabled = ntscConfiguration.dimensions > 0;
+        ui->phaseCompCheckBox->setEnabled(chromaControlsEnabled);
+        ui->chromaGainHorizontalSlider->setEnabled(chromaControlsEnabled);
+        ui->chromaPhaseHorizontalSlider->setEnabled(chromaControlsEnabled);
     }
 
-    ui->adaptiveCheckBox->setEnabled(isSourceNtsc && ntscConfiguration.dimensions == 3);
+    ui->adaptiveCheckBox->setEnabled(isSourceNtsc && ntscConfiguration.dimensions >= 3);
     ui->adaptiveCheckBox->setChecked(ntscConfiguration.adaptive);
 
-    ui->showMapCheckBox->setEnabled(isSourceNtsc && ntscConfiguration.dimensions == 3);
+    ui->showMapCheckBox->setEnabled(isSourceNtsc && ntscConfiguration.dimensions >= 3);
     ui->showMapCheckBox->setChecked(ntscConfiguration.showMap);
 
     ui->cNRLabel->setEnabled(isSourceNtsc);
@@ -379,8 +380,14 @@ void ChromaDecoderConfigDialog::on_ntscFilterButtonGroup_buttonClicked(QAbstract
         ntscConfiguration.dimensions = 1;
     } else if (button == ui->ntscFilter2DRadioButton) {
         ntscConfiguration.dimensions = 2;
-    } else {
+    } else if (button == ui->ntscFilter3DRadioButton) {
         ntscConfiguration.dimensions = 3;
+    } else if (button == ui->ntscFilter3Dx2RadioButton) {
+        ntscConfiguration.dimensions = 4;
+    } else if (button == ui->ntscFilter3Dx3RadioButton) {
+        ntscConfiguration.dimensions = 5;
+    } else {
+        ntscConfiguration.dimensions = 6;
     }
     updateDialog();
     emit chromaDecoderConfigChanged();
