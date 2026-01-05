@@ -25,6 +25,8 @@
 #include "whitesnranalysisdialog.h"
 #include "ui_whitesnranalysisdialog.h"
 
+#include <cmath>
+
 #include <QPen>
 
 WhiteSnrAnalysisDialog::WhiteSnrAnalysisDialog(QWidget *parent) :
